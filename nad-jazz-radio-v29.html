@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#38C9C9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Live Radio">
+<meta name="description" content="Live Radio Stations — Écoutez le jazz en direct depuis le monde entier. Streaming jazz 24h/24, France, Europe, USA and more.">
+<meta name="keywords" content="live radio stations, jazz radio, radio jazz online, streaming jazz, stations jazz monde, radio jazz france, UK jazz radio, Scottish radio">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="Live Radio Stations — Jazz du Monde en Direct">
+<meta property="og:description" content="Stations de jazz mondiales en direct — Europe · Amérique · Monde">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Live Radio Stations">
+<meta name="twitter:description" content="Stations de jazz mondiales en direct">
+<title>Live Radio Stations — Jazz du Monde en Direct</title>
+<link rel="canonical" href="https://live-radio-stations.app/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Live Radio Stations",
+  "description": "Application de radio jazz en direct. Écoutez des centaines de stations jazz du monde entier.",
+  "applicationCategory": "MusicApplication",
+  "operatingSystem": "Any",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+  "author": {"@type": "Person", "name": "Nadir Mouissat", "email": "nadirmouissat@gmail.com"}
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!-- HLS.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.7/hls.min.js"></script>
+<!-- icecast-metadata-js (IcecastMetadataPlayer via CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/icecast-metadata-js@1.18.0/dist/icecast-metadata-js.min.js"></script>
+<style>
+/* ══════════════════════════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════════════════════════ */
+:root {
+  --bg:#0E1628; --bg2:#131D35; --surface:#1A2540; --surface2:#1F2E4E;
+  --border:rgba(100,160,220,0.12); --text:#E8EAF0; --muted:rgba(180,195,225,0.45);
+  --teal:#38C9C9; --teal-dim:rgba(56,201,201,0.10); --teal-glow:rgba(56,201,201,0.22);
+  --gold:#D4A843; --green:#3DD68C; --green-dim:rgba(61,214,140,0.10);
+  /* néon vert vif renforcé */
+  --neon-green:#00ff7f; --neon-green2:#00e060; --neon-green3:#00c44f;
+  --fs-xs:.625rem; --fs-sm:.75rem; --fs-base:.875rem; --fs-md:1rem;
+  --fs-lg:1.375rem; --fs-xl:1.5rem; --fs-neon:clamp(0.85rem,2.4vw,1.35rem);
+  --topbar-h:4rem; --player-h:5.5rem;
+  --sidebar-w:16.25rem; --sidebar-w-lg:18rem;
+  --touch:2.75rem; --touch-lg:3rem;
+  --r:.75rem; --r-sm:.5rem; --r-xs:.375rem;
+  --ease:cubic-bezier(0.4,0,0.2,1);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;font-size:16px;-webkit-text-size-adjust:100%;}
+body{
+  background:var(--bg);color:var(--text);font-family:'Syne',system-ui,sans-serif;
+  min-height:100dvh;overflow-x:hidden;line-height:1.5;
+  background-image:
+    radial-gradient(ellipse at 20% 10%,rgba(56,201,201,.06) 0%,transparent 50%),
+    radial-gradient(ellipse at 80% 90%,rgba(212,168,67,.05) 0%,transparent 50%),
+    radial-gradient(ellipse at 50% 50%,rgba(30,50,100,.3) 0%,transparent 100%);
+}
+img{max-width:100%;display:block;}
+button{font-family:inherit;}
+
+/* ── App Shell ── */
+.app{
+  display:grid;
+  grid-template-areas:"topbar topbar" "sidebar main";
+  grid-template-rows:var(--topbar-h) 1fr;
+  grid-template-columns:var(--sidebar-w) 1fr;
+  height:100dvh;overflow:hidden;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   TOPBAR
+══════════════════════════════════════════════════════════════ */
+.topbar{
+  grid-area:topbar;display:flex;align-items:center;gap:.75rem;padding:0 1.125rem;
+  background:rgba(14,22,40,.97);border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);z-index:200;
+  position:sticky;top:0;
+}
+.hamburger{
+  display:none;flex-direction:column;justify-content:center;gap:.3rem;
+  width:var(--touch);height:var(--touch);background:none;border:none;cursor:pointer;
+  padding:.5rem;border-radius:var(--r-sm);transition:background .2s var(--ease);
+  flex-shrink:0;-webkit-tap-highlight-color:transparent;
+}
+.hamburger:hover{background:var(--teal-dim);}
+.hamburger span{width:1.25rem;height:.125rem;background:var(--text);border-radius:2px;transition:transform .3s var(--ease),opacity .3s;display:block;}
+.hamburger.active span:nth-child(1){transform:translateY(.43rem) rotate(45deg);}
+.hamburger.active span:nth-child(2){opacity:0;transform:scaleX(0);}
+.hamburger.active span:nth-child(3){transform:translateY(-.43rem) rotate(-45deg);}
+
+/* ── Néon VERT VIF renforcé ── */
+.logo{display:flex;align-items:center;gap:.6rem;text-decoration:none;flex-shrink:0;}
+/* Logo web radio — onde + casque néon */
+.headphone-logo{
+  width:2.6rem;height:2.6rem;flex-shrink:0;
+  filter:
+    drop-shadow(0 0 3px rgba(56,201,201,.9))
+    drop-shadow(0 0 10px rgba(0,220,180,.6))
+    drop-shadow(0 0 22px rgba(0,200,160,.35));
+  transition:filter .35s,transform .35s;
+  animation:logo-breathe 4s ease-in-out infinite;
+}
+@keyframes logo-breathe{
+  0%,100%{filter:drop-shadow(0 0 3px rgba(56,201,201,.9)) drop-shadow(0 0 10px rgba(0,220,180,.6)) drop-shadow(0 0 22px rgba(0,200,160,.35));}
+  50%{filter:drop-shadow(0 0 5px rgba(56,201,201,1)) drop-shadow(0 0 18px rgba(0,240,200,.85)) drop-shadow(0 0 40px rgba(0,220,180,.55));}
+}
+.headphone-logo:hover{
+  filter:drop-shadow(0 0 7px rgba(56,201,201,1)) drop-shadow(0 0 22px rgba(0,240,200,1)) drop-shadow(0 0 50px rgba(0,220,180,.7));
+  transform:translateY(-2px) scale(1.08);
+  animation:none;
+}
+.neon-title{
+  font-size:var(--fs-neon);font-weight:800;letter-spacing:.08em;white-space:nowrap;
+  color:#ccffdd;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 6px #fff,
+    0 0 12px var(--neon-green),
+    0 0 28px var(--neon-green),
+    0 0 55px var(--neon-green2),
+    0 0 90px var(--neon-green2),
+    0 0 130px var(--neon-green3);
+  animation:neon-flicker 5s infinite;
+}
+@keyframes neon-flicker{
+  0%,17%,19%,51%,53%,100%{
+    text-shadow:0 0 2px #fff,0 0 6px #fff,0 0 12px var(--neon-green),0 0 28px var(--neon-green),0 0 55px var(--neon-green2),0 0 90px var(--neon-green2),0 0 130px var(--neon-green3);
+    color:#ccffdd;
+  }
+  18%{text-shadow:none;color:rgba(180,255,200,.15);}
+  52%{text-shadow:0 0 2px #fff,0 0 8px var(--neon-green),0 0 18px var(--neon-green);color:rgba(180,255,200,.6);}
+}
+
+/* ── Search ── */
+.search-wrap{position:relative;flex:1;min-width:0;max-width:17.5rem;}
+.search-wrap svg{position:absolute;left:.625rem;top:50%;transform:translateY(-50%);width:1.125rem;height:1.125rem;stroke:rgba(56,201,201,.7);fill:none;pointer-events:none;}
+.search-wrap input{
+  width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:.5rem .75rem .5rem 2.25rem;
+  font-family:'Syne',sans-serif;font-size:var(--fs-sm);color:var(--text);outline:none;
+  transition:border-color .2s,box-shadow .2s;min-height:var(--touch);
+}
+.search-wrap input::placeholder{color:var(--muted);}
+.search-wrap input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(56,201,201,.1);}
+
+/* ── Live pill ── */
+.live-pill{
+  display:flex;align-items:center;gap:.375rem;padding:.3rem .7rem;
+  background:var(--green-dim);border:1px solid rgba(61,214,140,.2);
+  border-radius:1.25rem;font-size:var(--fs-xs);letter-spacing:.2em;text-transform:uppercase;
+  color:var(--green);flex-shrink:0;
+}
+.live-dot{width:.375rem;height:.375rem;border-radius:50%;background:var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ── Contact zone ── */
+.contact-zone{display:flex;align-items:center;gap:.5rem;margin-left:auto;flex-shrink:0;}
+
+#installBtn{
+  display:none;align-items:center;gap:.3rem;background:var(--teal-dim);
+  border:1px solid rgba(56,201,201,.3);color:var(--teal);
+  font-family:'Syne',sans-serif;font-size:var(--fs-xs);letter-spacing:.12em;text-transform:uppercase;
+  padding:.375rem .75rem;border-radius:1.25rem;cursor:pointer;
+  transition:background .2s,border-color .2s;white-space:nowrap;flex-shrink:0;min-height:var(--touch);
+}
+#installBtn:hover{background:rgba(56,201,201,.18);border-color:var(--teal);}
+#installBtn svg{width:.8rem;height:.8rem;stroke:currentColor;stroke-width:2;fill:none;}
+
+.contact-email{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:var(--touch);height:var(--touch);text-decoration:none;
+  border-radius:var(--r-sm);transition:background .2s;-webkit-tap-highlight-color:transparent;
+}
+.contact-email:hover{background:rgba(245,197,24,.1);}
+.contact-email svg{
+  width:1.375rem;height:1.375rem;stroke:#f5c518;fill:rgba(245,197,24,.1);
+  transition:stroke .2s,filter .2s;filter:drop-shadow(0 0 4px rgba(245,197,24,.4));
+}
+.contact-email:hover svg{stroke:#ffe04a;filter:drop-shadow(0 0 9px rgba(255,224,74,.8));}
+
+/* Socials — icônes réduites */
+.social-group{display:flex;gap:.375rem;align-items:center;}
+.soc-btn{
+  width:2rem;height:2rem;           /* réduit de 44px → 32px */
+  border-radius:var(--r-xs);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:transform .15s,filter .15s,opacity .15s;
+  text-decoration:none;border:none;-webkit-tap-highlight-color:transparent;
+}
+.soc-btn:hover{transform:translateY(-2px);filter:brightness(1.3);}
+.soc-btn:active{transform:scale(.93);opacity:.85;}
+.soc-fb{background:#1877F2;}
+.soc-wa{background:#25D366;}
+.soc-ig{background:radial-gradient(circle at 30% 110%,#fdf497 0%,#fdf497 4%,#fd5949 45%,#d6249f 62%,#285AEB 90%);}
+.soc-btn svg{width:.75rem;height:.75rem;fill:white;}  /* SVG réduit */
+
+/* ══════════════════════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════════════════════ */
+.sidebar{
+  grid-area:sidebar;background:var(--bg2);border-right:1px solid var(--border);
+  overflow-y:auto;overflow-x:hidden;padding:1.125rem 0;
+  transition:transform .3s var(--ease);scrollbar-width:thin;scrollbar-color:var(--surface2) transparent;
+}
+.sidebar::-webkit-scrollbar{width:.1875rem;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--surface2);}
+.sb-title{font-size:var(--fs-xs);letter-spacing:.26em;text-transform:uppercase;color:var(--muted);padding:0 1rem .4rem;}
+.country-btn{
+  display:flex;align-items:center;gap:.5rem;width:100%;min-height:var(--touch);padding:.375rem 1rem;
+  background:none;border:none;border-left:2px solid transparent;
+  color:var(--text);font-family:'Syne',sans-serif;font-size:var(--fs-sm);text-align:left;
+  cursor:pointer;transition:background .15s,border-color .15s,color .15s;-webkit-tap-highlight-color:transparent;
+}
+.country-btn:hover{background:rgba(56,201,201,.05);}
+.country-btn:active{background:rgba(56,201,201,.1);}
+.country-btn.active{background:var(--teal-dim);border-left-color:var(--teal);color:var(--teal);}
+.cflag{flex-shrink:0;display:inline-flex;align-items:center;}.cname{flex:1;}
+.cflag img,.st-flag img{width:1.3rem;height:.92rem;object-fit:cover;border-radius:.15rem;box-shadow:0 1px 3px rgba(0,0,0,.45);display:block;vertical-align:middle;}
+.fc-flag{display:flex;align-items:center;margin-bottom:.25rem;}
+.fc-flag img{width:1.6rem;height:1.12rem;object-fit:cover;border-radius:.2rem;box-shadow:0 1px 4px rgba(0,0,0,.5);display:block;}
+.ccount{font-size:var(--fs-xs);color:var(--muted);background:var(--surface2);padding:.125rem .375rem;border-radius:.375rem;flex-shrink:0;}
+.country-btn.active .ccount{background:rgba(56,201,201,.18);color:var(--teal);}
+.sb-div{height:1px;background:var(--border);margin:.5rem 1rem;border:none;display:block;}
+.genre-wrap{display:flex;flex-wrap:wrap;gap:.3rem;padding:.25rem 1rem .875rem;}
+.g-tag{
+  padding:.25rem .625rem;background:var(--surface2);border:1px solid var(--border);
+  border-radius:1.25rem;font-size:var(--fs-xs);letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);cursor:pointer;transition:all .2s;
+}
+.g-tag:hover,.g-tag.active{background:var(--teal-dim);border-color:var(--teal);color:var(--teal);}
+.sidebar-backdrop{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:149;
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MAIN
+══════════════════════════════════════════════════════════════ */
+.main{
+  grid-area:main;overflow-y:auto;overflow-x:hidden;
+  padding:1.375rem 1.25rem calc(var(--player-h) + 1rem);
+  scrollbar-width:thin;scrollbar-color:rgba(56,201,201,.22) rgba(56,201,201,.04);
+}
+.main::-webkit-scrollbar{width:.5rem;}
+.main::-webkit-scrollbar-track{background:rgba(56,201,201,.04);border-radius:4px;}
+.main::-webkit-scrollbar-thumb{background:rgba(56,201,201,.22);border-radius:4px;}
+.main::-webkit-scrollbar-thumb:hover{background:rgba(56,201,201,.42);}
+
+.sec-hdr{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.875rem;flex-wrap:wrap;gap:.375rem;}
+.sec-hdr h2{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(1.1rem,3vw,1.375rem);font-weight:300;}
+.sec-hdr h2 em{font-style:italic;color:var(--teal);}
+.res-count{font-size:var(--fs-xs);color:var(--muted);letter-spacing:.1em;}
+.api-status{display:inline-flex;align-items:center;gap:.375rem;font-size:var(--fs-xs);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;}
+.api-dot{width:.375rem;height:.375rem;border-radius:50%;background:var(--muted);}
+.api-dot.ok{background:var(--green);}.api-dot.loading{background:var(--gold);animation:blink 1s infinite;}
+
+/* Featured */
+.feat-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:.625rem;margin-bottom:1.375rem;}
+.feat-card{
+  position:relative;border-radius:var(--r);overflow:hidden;cursor:pointer;
+  transition:transform .22s var(--ease),box-shadow .22s;border:1px solid var(--border);
+  -webkit-tap-highlight-color:transparent;background:none;padding:0;font:inherit;text-align:left;display:block;width:100%;
+}
+.feat-card:hover{transform:translateY(-3px);box-shadow:0 8px 32px rgba(56,201,201,.12);}
+.feat-card:active{transform:scale(.98);}
+.fc-bg{height:clamp(4.5rem,12vw,6.25rem);display:flex;align-items:flex-end;padding:.75rem;position:relative;}
+.fc-fr{background:linear-gradient(135deg,#0E1F3A,#1A3560);}
+.fc-ch{background:linear-gradient(135deg,#1A0E20,#3A1545);}
+.fc-be{background:linear-gradient(135deg,#0E2010,#1A4020);}
+.fc-teal-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(56,201,201,.08),transparent);}
+.fc-meta{position:relative;z-index:1;}
+
+.fc-country{font-size:var(--fs-xs);letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.38);}
+.fc-name{font-family:'Cormorant Garamond',serif;font-size:.9375rem;color:white;}
+.fc-play-btn{
+  position:absolute;top:.625rem;right:.625rem;width:var(--touch);height:var(--touch);
+  border-radius:50%;background:rgba(56,201,201,.15);border:1px solid rgba(56,201,201,.35);
+  display:flex;align-items:center;justify-content:center;color:var(--teal);font-size:var(--fs-xs);
+  cursor:pointer;transition:background .2s,transform .15s;
+}
+.fc-play-btn:hover,.feat-card.playing .fc-play-btn{background:var(--teal);color:var(--bg);transform:scale(1.1);}
+
+/* Station list */
+.state-msg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;padding:3.75rem 1.25rem;color:var(--muted);text-align:center;}
+.state-msg .spin{width:2rem;height:2rem;border:2px solid var(--border);border-top-color:var(--teal);border-radius:50%;animation:spin-basic .8s linear infinite;}
+@keyframes spin-basic{to{transform:rotate(360deg)}}
+.state-msg p{font-size:var(--fs-sm);letter-spacing:.05em;}
+
+/* Liste principale */
+ul#stList{list-style:none;padding:0;margin:0;}
+.st-row{
+  display:grid;grid-template-columns:2.625rem 1fr auto auto;align-items:center;
+  gap:.625rem;padding:.5rem .75rem;border-radius:var(--r-sm);cursor:pointer;
+  transition:background .15s;border:1px solid transparent;animation:fadeUp .28s ease both;
+  min-height:var(--touch);-webkit-tap-highlight-color:transparent;
+}
+.st-row:hover{background:var(--surface);}
+.st-row:active{background:var(--surface2);}
+.st-row.playing{background:var(--teal-dim);border-color:rgba(56,201,201,.18);}
+.st-logo{
+  width:2.625rem;height:2.625rem;border-radius:.5rem;display:flex;align-items:center;
+  justify-content:center;font-size:1.0625rem;flex-shrink:0;background:var(--surface2);
+  border:1px solid var(--border);overflow:visible;position:relative;
+}
+.st-logo img{width:100%;height:100%;object-fit:cover;border-radius:7px;}
+.st-logo-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.0625rem;}
+/* Fallback SVG note musicale si pas de favicon */
+.st-logo-svg{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+}
+.st-logo-svg svg{width:1.4rem;height:1.4rem;fill:var(--teal);opacity:.7;}
+.st-info{overflow:hidden;min-width:0;}
+.st-name{font-size:var(--fs-base);font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.st-row.playing .st-name{color:var(--teal);}
+
+/* Métadonnées artiste/titre en temps réel */
+.st-meta-track{
+  font-size:var(--fs-xs);color:var(--teal);margin-top:.1rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  display:none;
+}
+.st-row.playing .st-meta-track{display:block;}
+
+.st-meta{font-size:var(--fs-xs);color:var(--muted);margin-top:.125rem;display:flex;align-items:center;gap:.3rem;}
+.st-genre{padding:.125rem .4rem;border-radius:var(--r-xs);background:var(--surface2);font-size:var(--fs-xs);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);flex-shrink:0;}
+.st-row.playing .st-genre{background:rgba(56,201,201,.14);color:var(--teal);}
+.st-desc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.st-flag{font-size:.9375rem;flex-shrink:0;}
+.st-play{
+  width:var(--touch);height:var(--touch);border-radius:50%;background:var(--surface2);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:var(--fs-xs);color:var(--muted);transition:all .2s;cursor:pointer;flex-shrink:0;
+}
+.st-row:hover .st-play{background:var(--teal-dim);border-color:var(--teal);color:var(--teal);}
+.st-row.playing .st-play{background:var(--teal);color:var(--bg);border-color:var(--teal);}
+.eq{display:flex;align-items:flex-end;gap:2px;height:.6875rem;}
+.eq-b{width:2px;border-radius:1px;background:var(--bg);animation:eq .7s ease infinite alternate;}
+.eq-b:nth-child(2){animation-delay:.15s;animation-duration:.55s;}
+.eq-b:nth-child(3){animation-delay:.3s;animation-duration:.85s;}
+@keyframes eq{from{height:2px}to{height:11px}}
+.st-led{position:absolute;top:-5px;right:-5px;width:.6875rem;height:.6875rem;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px var(--bg),0 0 8px var(--green);opacity:0;pointer-events:none;z-index:5;}
+.st-led.on{opacity:1;animation:ledBlink .9s ease-in-out infinite;}
+@keyframes ledBlink{0%,100%{opacity:1;box-shadow:0 0 0 2px var(--bg),0 0 8px var(--green),0 0 18px rgba(61,214,140,.6);}50%{opacity:.15;box-shadow:0 0 0 2px var(--bg),0 0 3px var(--green);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* Badge "UK Cities" */
+.city-badge{
+  display:inline-flex;align-items:center;gap:.2rem;
+  padding:.1rem .4rem;border-radius:.25rem;
+  background:rgba(56,201,201,.12);border:1px solid rgba(56,201,201,.25);
+  font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);
+  flex-shrink:0;white-space:nowrap;
+}
+
+/* Badge CORS proxy */
+.proxy-badge{
+  display:inline-flex;align-items:center;gap:.2rem;padding:.1rem .4rem;border-radius:.25rem;
+  background:rgba(212,168,67,.1);border:1px solid rgba(212,168,67,.3);
+  font-size:.55rem;letter-spacing:.1em;color:var(--gold);flex-shrink:0;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PLAYER BAR — Fixed bottom
+══════════════════════════════════════════════════════════════ */
+.player-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:300;
+  height:var(--player-h);background:var(--bg2);border-top:1px solid var(--border);
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  padding:0 1.25rem;gap:1rem;
+  box-shadow:0 -4px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(56,201,201,.08);
+}
+.now-playing{display:flex;align-items:center;gap:.625rem;min-width:0;overflow:hidden;}
+.np-tile-wrap{position:relative;width:3.125rem;flex-shrink:0;padding-top:.5rem;}
+.np-led{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:.6875rem;height:.6875rem;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 2px var(--bg2),0 0 8px var(--green),0 0 18px rgba(61,214,140,.5);
+  opacity:0;transition:opacity .3s;z-index:10;
+}
+.np-led.on{opacity:1;animation:npLedBlink .9s ease-in-out infinite;}
+@keyframes npLedBlink{0%,100%{opacity:1;box-shadow:0 0 0 2px var(--bg2),0 0 10px var(--green),0 0 22px rgba(61,214,140,.65);}50%{opacity:.12;}}
+.np-led.buffering{background:var(--gold)!important;animation:led-gold .6s ease-in-out infinite alternate!important;box-shadow:0 0 0 2px var(--bg2),0 0 8px var(--gold)!important;opacity:1!important;}
+@keyframes led-gold{from{box-shadow:0 0 0 2px var(--bg2),0 0 4px var(--gold);}to{box-shadow:0 0 0 2px var(--bg2),0 0 14px var(--gold),0 0 26px rgba(212,168,67,.55);}}
+.np-tile{width:3.125rem;height:3.125rem;border-radius:.625rem;display:flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);overflow:hidden;transition:opacity .3s;}
+.np-tile img{width:100%;height:100%;object-fit:cover;border-radius:9px;}
+.buf-ring{display:none;position:absolute;inset:0;align-items:center;justify-content:center;z-index:5;pointer-events:none;}
+.buf-ring svg{width:2.375rem;height:2.375rem;}
+.buf-ring circle{fill:none;stroke:var(--teal);stroke-width:3.5;stroke-dasharray:88;stroke-dashoffset:22;stroke-linecap:round;transform-origin:center;animation:ring-spin .85s linear infinite;filter:drop-shadow(0 0 5px var(--teal));}
+@keyframes ring-spin{to{transform:rotate(360deg)}}
+.np-tile-wrap.buffering .buf-ring{display:flex;}
+.np-tile-wrap.buffering .np-tile{opacity:.2;}
+.np-info{overflow:hidden;min-width:0;flex:1;}
+.np-station{font-size:var(--fs-base);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* Affichage artiste+titre dans le player */
+/* np-track masqué : métadonnées transmises uniquement via le ticker */
+@keyframes metaFadeIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+.np-artist{color:var(--green);font-weight:700;letter-spacing:.01em;}
+.np-title{color:var(--teal);font-weight:500;}
+.np-sep{color:var(--muted);margin:0 .2rem;font-weight:300;}
+.np-badges{display:flex;align-items:center;gap:.4rem;margin-top:.2rem;overflow:hidden;}
+.np-live{font-size:var(--fs-xs);letter-spacing:.2em;text-transform:uppercase;color:var(--green);padding:.125rem .4rem;border:1px solid rgba(61,214,140,.3);border-radius:.5rem;flex-shrink:0;}
+.ticker-wrap{overflow:hidden;flex:1;min-width:0;-webkit-mask-image:linear-gradient(to right,transparent,black 15%,black 85%,transparent);mask-image:linear-gradient(to right,transparent,black 15%,black 85%,transparent);}
+.ticker-inner{display:inline-flex;white-space:nowrap;animation:ticker 30s linear infinite;}
+.ticker-inner:hover{animation-play-state:paused;}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.ticker-text{font-size:var(--fs-sm);color:var(--green);padding-right:2.5rem;letter-spacing:.04em;font-weight:500;}
+.ticker-sep{font-size:var(--fs-sm);color:var(--teal);padding-right:2.5rem;opacity:.5;}
+.controls{display:flex;flex-direction:column;align-items:center;gap:.5rem;flex-shrink:0;}
+.ctrl-btns{display:flex;align-items:center;gap:.75rem;}
+.ctrl-btn{
+  background:none;border:none;color:var(--muted);font-size:.875rem;cursor:pointer;
+  transition:color .2s;display:flex;align-items:center;justify-content:center;
+  width:var(--touch);height:var(--touch);border-radius:50%;-webkit-tap-highlight-color:transparent;
+}
+.ctrl-btn:hover{color:var(--text);background:var(--teal-dim);}
+.ctrl-btn:active{color:var(--teal);}
+.ctrl-play{
+  width:var(--touch-lg);height:var(--touch-lg);border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),#2AA5A5);color:var(--bg);
+  font-size:.9375rem;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:transform .15s,box-shadow .15s;box-shadow:0 0 20px rgba(56,201,201,.3);-webkit-tap-highlight-color:transparent;
+}
+.ctrl-play:hover{transform:scale(1.07);box-shadow:0 0 28px rgba(56,201,201,.45);}
+.ctrl-play:active{transform:scale(.96);}
+.waveform{display:flex;align-items:center;gap:2px;height:.875rem;}
+.w-b{width:2px;border-radius:1px;background:var(--teal);opacity:.35;animation:wave 1.1s ease infinite alternate;}
+.w-b:nth-child(2n){animation-duration:.82s;animation-delay:.1s;}
+.w-b:nth-child(3n){animation-duration:1.4s;animation-delay:.25s;}
+@keyframes wave{from{height:2px;opacity:.15}to{height:14px;opacity:.6}}
+.player-right{display:flex;align-items:center;justify-content:flex-end;gap:.5625rem;}
+.vol-icon{font-size:.75rem;color:var(--muted);}
+.vol-slider{-webkit-appearance:none;width:5rem;height:3px;background:var(--surface2);border-radius:2px;outline:none;cursor:pointer;}
+.vol-slider::-webkit-slider-thumb{-webkit-appearance:none;width:.8125rem;height:.8125rem;border-radius:50%;background:var(--teal);cursor:pointer;}
+.vol-slider::-moz-range-thumb{width:.8125rem;height:.8125rem;border-radius:50%;background:var(--teal);cursor:pointer;border:none;}
+
+/* ── Overlays ── */
+#statusBar{
+  position:fixed;top:0;left:0;right:0;height:3px;z-index:9999;
+  background:linear-gradient(90deg,#38C9C9 0%,#00bfff 50%,#38C9C9 100%);
+  background-size:200% 100%;animation:bar-slide 1.2s linear infinite;
+  opacity:0;pointer-events:none;transition:opacity .25s;box-shadow:0 0 10px rgba(56,201,201,.8);
+}
+#statusBar.on{opacity:1;}
+@keyframes bar-slide{from{background-position:0%}to{background-position:200%}}
+#toast{
+  position:fixed;bottom:calc(var(--player-h) + 1rem);left:50%;
+  transform:translateX(-50%) translateY(14px);padding:.4375rem 1.125rem;border-radius:1.25rem;
+  font-size:var(--fs-xs);letter-spacing:.08em;white-space:nowrap;pointer-events:none;
+  opacity:0;transition:opacity .28s,transform .28s;z-index:9998;
+  background:rgba(14,22,40,.95);border:1px solid rgba(100,160,220,.18);color:var(--text);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 24px rgba(0,0,0,.45);
+}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast.teal{border-color:rgba(56,201,201,.45);color:var(--teal);}
+#toast.gold{border-color:rgba(212,168,67,.45);color:var(--gold);}
+#toast.red{border-color:rgba(255,80,80,.4);color:#ff6868;}
+
+/* ══════════════════════════════════════════════════════════════
+   RESPONSIVE — Desktop large > 1200px
+══════════════════════════════════════════════════════════════ */
+@media(min-width:75em){
+  .app{grid-template-columns:var(--sidebar-w-lg) 1fr;}
+  .main{padding:1.5rem 2rem calc(var(--player-h) + 1rem);}
+  .feat-strip{gap:.875rem;}
+  .fc-bg{height:7rem;}
+}
+/* ══════════════════════════════════════════════════════════════
+   RESPONSIVE — Tablette 576–992px
+══════════════════════════════════════════════════════════════ */
+@media(max-width:62em){
+  :root{--topbar-h:3.5rem;--player-h:5rem;--sidebar-w:15rem;}
+  .app{grid-template-areas:"topbar" "main";grid-template-columns:1fr;grid-template-rows:var(--topbar-h) 1fr;}
+  .sidebar{
+    grid-area:unset;position:fixed;left:0;top:var(--topbar-h);bottom:var(--player-h);
+    width:var(--sidebar-w);z-index:150;transform:translateX(-100%);box-shadow:4px 0 24px rgba(0,0,0,.4);
+  }
+  .sidebar.open{transform:translateX(0);}
+  .sidebar-backdrop.open{display:block;}
+  .hamburger{display:flex;}
+  .feat-strip{grid-template-columns:repeat(2,1fr);}
+  .feat-strip .feat-card:last-child{display:none;}
+  .player-bar{padding:0 1rem;gap:.75rem;}
+}
+/* ══════════════════════════════════════════════════════════════
+   RESPONSIVE — Mobile < 576px
+══════════════════════════════════════════════════════════════ */
+@media(max-width:36em){
+  :root{--topbar-h:3.25rem;--player-h:4.5rem;}
+  .topbar{padding:0 .75rem;gap:.5rem;}
+  .neon-title{font-size:clamp(.8rem,4.5vw,1rem);letter-spacing:.05em;}
+  .search-wrap{max-width:8rem;}
+  .live-pill .live-label{display:none;}
+  .contact-zone{gap:.2rem;}
+  .contact-email{display:none;}
+  .soc-btn{width:1.75rem;height:1.75rem;}
+  .soc-btn svg{width:.65rem;height:.65rem;}
+  .main{padding:.875rem .75rem calc(var(--player-h) + .75rem);}
+  .feat-strip{grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem;}
+  .feat-card .fc-bg{height:clamp(4rem,20vw,5.5rem);}
+  .fc-name{font-size:.8125rem;}
+  .fc-play-btn{width:2.25rem;height:2.25rem;}
+  .st-row{grid-template-columns:2.25rem 1fr auto;padding:.5rem .625rem;gap:.5rem;}
+  .st-flag{display:none;}.st-desc{display:none;}
+  .st-logo{width:2.25rem;height:2.25rem;}
+  .st-play{width:2.5rem;height:2.5rem;}
+  .player-bar{padding:0 .75rem;grid-template-columns:1fr auto;gap:.5rem;border-radius:.75rem .75rem 0 0;}
+  .app{grid-template-rows:var(--topbar-h) 1fr;grid-template-areas:"topbar" "main";}
+  .player-right{display:none;}.waveform{display:none;}
+  .np-station{font-size:var(--fs-sm);}
+  .ticker-text{font-size:var(--fs-xs);}
+  .ctrl-btn{width:2.5rem;height:2.5rem;}
+  .ctrl-play{width:2.75rem;height:2.75rem;}
+  .np-tile{width:2.625rem;height:2.625rem;}
+  .np-tile-wrap{width:2.625rem;}
+}
+/* ══════════════════════════════════════════════════════════════
+   RESPONSIVE — Très petit < 360px
+══════════════════════════════════════════════════════════════ */
+@media(max-width:22.5em){
+  .feat-strip{grid-template-columns:1fr;}
+  .feat-strip .feat-card:not(:first-child){display:none;}
+  .search-wrap{display:none;}
+  .live-pill{display:none;}
+}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:3px;}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+</style>
+</head>
+<body>
+<div id="statusBar" role="progressbar" aria-label="Chargement en cours" aria-valuemin="0" aria-valuemax="100" aria-busy="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="app">
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar" onclick="toggleSidebar()">
+    <span></span><span></span><span></span>
+  </button>
+  <a class="logo" href="#" aria-label="Live Radio Stations — Home">
+    <svg class="headphone-logo" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- Dégradé principal teal → vert néon -->
+    <linearGradient id="lg-main" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#00e8c8"/>
+      <stop offset="50%"  stop-color="#38C9C9"/>
+      <stop offset="100%" stop-color="#00ff7f"/>
+    </linearGradient>
+    <!-- Dégradé corps casque (sombre métallique) -->
+    <linearGradient id="lg-cup" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%"   stop-color="#1a3a4a"/>
+      <stop offset="100%" stop-color="#061420"/>
+    </linearGradient>
+    <!-- Brillance arc bandeau -->
+    <linearGradient id="lg-arc-hl" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%"   stop-color="rgba(255,255,255,.5)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+    </linearGradient>
+    <!-- Halo coussinet -->
+    <radialGradient id="rg-pad" cx="40%" cy="35%" r="65%">
+      <stop offset="0%"   stop-color="#0a2030"/>
+      <stop offset="100%" stop-color="#020810"/>
+    </radialGradient>
+    <!-- Filtre glow néon -->
+    <filter id="f-neon" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- ── Ondes radio concentriques (gauche) ── -->
+  <!-- Onde 1 — petite -->
+  <path d="M 22 40 A 6 7 0 0 1 22 26"
+    fill="none" stroke="url(#lg-main)" stroke-width="2.8"
+    stroke-linecap="round" opacity=".95" filter="url(#f-neon)"/>
+  <!-- Onde 2 — moyenne -->
+  <path d="M 18 44 A 12 14 0 0 1 18 22"
+    fill="none" stroke="url(#lg-main)" stroke-width="2.4"
+    stroke-linecap="round" opacity=".72" filter="url(#f-neon)"/>
+  <!-- Onde 3 — grande -->
+  <path d="M 14 48 A 18 22 0 0 1 14 18"
+    fill="none" stroke="url(#lg-main)" stroke-width="2"
+    stroke-linecap="round" opacity=".45"/>
+
+  <!-- ── Ondes radio concentriques (droite, symétrie) ── -->
+  <path d="M 58 40 A 6 7 0 0 0 58 26"
+    fill="none" stroke="url(#lg-main)" stroke-width="2.8"
+    stroke-linecap="round" opacity=".95" filter="url(#f-neon)"/>
+  <path d="M 62 44 A 12 14 0 0 0 62 22"
+    fill="none" stroke="url(#lg-main)" stroke-width="2.4"
+    stroke-linecap="round" opacity=".72" filter="url(#f-neon)"/>
+  <path d="M 66 48 A 18 22 0 0 0 66 18"
+    fill="none" stroke="url(#lg-main)" stroke-width="2"
+    stroke-linecap="round" opacity=".45"/>
+
+  <!-- ── Casque professionnel (centre) ── -->
+  <!-- Bandeau ombre profondeur -->
+  <path d="M 24 45 A 16 17 0 0 1 56 45"
+    fill="none" stroke="#020810" stroke-width="8" stroke-linecap="round"/>
+  <!-- Bandeau corps métallique -->
+  <path d="M 24 45 A 16 17 0 0 1 56 45"
+    fill="none" stroke="url(#lg-cup)" stroke-width="6" stroke-linecap="round"/>
+  <!-- Bandeau liseré néon -->
+  <path d="M 24 45 A 16 17 0 0 1 56 45"
+    fill="none" stroke="url(#lg-main)" stroke-width="2"
+    stroke-linecap="round" filter="url(#f-neon)"/>
+  <!-- Reflet haut bandeau -->
+  <path d="M 27 42 A 13 14 0 0 1 53 42"
+    fill="none" stroke="url(#lg-arc-hl)" stroke-width="1.2"
+    stroke-linecap="round" opacity=".6"/>
+
+  <!-- Tige gauche -->
+  <rect x="20" y="42" width="5.5" height="12" rx="2.75"
+    fill="url(#lg-cup)" stroke="url(#lg-main)" stroke-width=".9"/>
+  <!-- Tige droite -->
+  <rect x="54.5" y="42" width="5.5" height="12" rx="2.75"
+    fill="url(#lg-cup)" stroke="url(#lg-main)" stroke-width=".9"/>
+
+  <!-- Oreillette gauche — corps -->
+  <ellipse cx="22.75" cy="54" rx="9" ry="11"
+    fill="url(#lg-cup)" stroke="url(#lg-main)" stroke-width="1.5"
+    filter="url(#f-neon)"/>
+  <!-- Oreillette gauche — coussinet -->
+  <ellipse cx="22.75" cy="54" rx="6.5" ry="8"
+    fill="url(#rg-pad)"/>
+  <!-- Reflet oreillette gauche -->
+  <ellipse cx="20" cy="49.5" rx="2.2" ry="1.6"
+    fill="rgba(0,240,200,.22)" transform="rotate(-15 20 49.5)"/>
+
+  <!-- Oreillette droite — corps -->
+  <ellipse cx="57.25" cy="54" rx="9" ry="11"
+    fill="url(#lg-cup)" stroke="url(#lg-main)" stroke-width="1.5"
+    filter="url(#f-neon)"/>
+  <!-- Oreillette droite — coussinet -->
+  <ellipse cx="57.25" cy="54" rx="6.5" ry="8"
+    fill="url(#rg-pad)"/>
+  <!-- Reflet oreillette droite -->
+  <ellipse cx="60" cy="49.5" rx="2.2" ry="1.6"
+    fill="rgba(0,240,200,.22)" transform="rotate(15 60 49.5)"/>
+
+  <!-- Point émission central (LED pulsant) -->
+  <circle cx="40" cy="33" r="3" fill="url(#lg-main)"
+    opacity=".9" filter="url(#f-neon)"/>
+  <circle cx="40" cy="33" r="1.5" fill="#fff" opacity=".7"/>
+</svg>
+    <span class="neon-title" aria-hidden="true">Live&nbsp;Radio&nbsp;Stations</span>
+  </a>
+  <div class="search-wrap" role="search">
+    <svg viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="22" y2="22"/>
+    </svg>
+    <input type="search" id="searchInput" placeholder="Search for a station..." aria-label="Rechercher une station" oninput="filterStations()" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="live-pill" aria-label="Diffusion LIVE">
+    <span class="live-dot" aria-hidden="true"></span>
+    <span class="live-label">Live</span>
+  </div>
+  <div class="contact-zone">
+    <button id="installBtn" onclick="pwaInstall()" aria-label="Installer l'application">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 10l5 5 5-5M5 19h14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Installer
+    </button>
+    <a href="/cdn-cgi/l/email-protection#bed0dfdad7ccd3d1cbd7cdcddfcafed9d3dfd7d290ddd1d3" class="contact-email" title="Send email" target="_blank" rel="noopener" aria-label="Send email">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="16" rx="2.5"/><polyline points="2,4 12,13 22,4"/>
+      </svg>
+    </a>
+    <nav class="social-group" aria-label="Réseaux sociaux">
+      <a href="https://www.facebook.com" class="soc-btn soc-fb" title="Facebook" target="_blank" rel="noopener noreferrer" aria-label="Page Facebook">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+      </a>
+      <a href="https://wa.me/" class="soc-btn soc-wa" title="WhatsApp" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
+      </a>
+      <a href="https://www.instagram.com" class="soc-btn soc-ig" title="Instagram" target="_blank" rel="noopener noreferrer" aria-label="Page Instagram">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()" aria-hidden="true"></div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar" aria-label="Filter by country">
+  <div class="sb-title">Country</div>
+  <button class="country-btn active" onclick="filterByCountry('all',this)" aria-pressed="true"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/un.png" srcset="https://flagcdn.com/w80/un.png 2x" alt="World" loading="lazy" style="border-radius:50%;"></span><span class="cname">All countries</span><span class="ccount" id="c-all">—</span></button>
+  <hr class="sb-div"><div class="sb-title">French-speaking</div>
+  <button class="country-btn" onclick="filterByCountry('FR',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/fr.png" srcset="https://flagcdn.com/w80/fr.png 2x" alt="France" loading="lazy"></span><span class="cname">France</span><span class="ccount" id="c-FR">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('CH',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/ch.png" srcset="https://flagcdn.com/w80/ch.png 2x" alt="Switzerland" loading="lazy"></span><span class="cname">Switzerland</span><span class="ccount" id="c-CH">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('BE',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/be.png" srcset="https://flagcdn.com/w80/be.png 2x" alt="Belgium" loading="lazy"></span><span class="cname">Belgium</span><span class="ccount" id="c-BE">—</span></button>
+  <hr class="sb-div"><div class="sb-title">Europe</div>
+  <button class="country-btn" onclick="filterByCountry('GB',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/gb.png" srcset="https://flagcdn.com/w80/gb.png 2x" alt="Great Britain" loading="lazy"></span><span class="cname">Great Britain</span><span class="ccount" id="c-GB">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('IE',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/ie.png" srcset="https://flagcdn.com/w80/ie.png 2x" alt="Ireland" loading="lazy"></span><span class="cname">Ireland</span><span class="ccount" id="c-IE">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('DE',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/de.png" srcset="https://flagcdn.com/w80/de.png 2x" alt="Germany" loading="lazy"></span><span class="cname">Germany</span><span class="ccount" id="c-DE">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('IT',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/it.png" srcset="https://flagcdn.com/w80/it.png 2x" alt="Italy" loading="lazy"></span><span class="cname">Italy</span><span class="ccount" id="c-IT">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('ES',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/es.png" srcset="https://flagcdn.com/w80/es.png 2x" alt="Spain" loading="lazy"></span><span class="cname">Spain</span><span class="ccount" id="c-ES">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('NL',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/nl.png" srcset="https://flagcdn.com/w80/nl.png 2x" alt="Netherlands" loading="lazy"></span><span class="cname">Netherlands</span><span class="ccount" id="c-NL">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('SE',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/se.png" srcset="https://flagcdn.com/w80/se.png 2x" alt="Sweden" loading="lazy"></span><span class="cname">Sweden</span><span class="ccount" id="c-SE">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('PT',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/pt.png" srcset="https://flagcdn.com/w80/pt.png 2x" alt="Portugal" loading="lazy"></span><span class="cname">Portugal</span><span class="ccount" id="c-PT">—</span></button>
+  <hr class="sb-div"><div class="sb-title">English stations</div>
+  <button class="country-btn" onclick="filterByCountry('US',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/us.png" srcset="https://flagcdn.com/w80/us.png 2x" alt="United States" loading="lazy"></span><span class="cname">The United States</span><span class="ccount" id="c-US">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('CA',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/ca.png" srcset="https://flagcdn.com/w80/ca.png 2x" alt="Canada" loading="lazy"></span><span class="cname">Canada</span><span class="ccount" id="c-CA">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('AU',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/au.png" srcset="https://flagcdn.com/w80/au.png 2x" alt="Australia" loading="lazy"></span><span class="cname">Australia</span><span class="ccount" id="c-AU">—</span></button>
+  <button class="country-btn" onclick="filterByCountry('NZ',this)"><span class="cflag" aria-hidden="true"><img src="https://flagcdn.com/w40/nz.png" srcset="https://flagcdn.com/w80/nz.png 2x" alt="New Zealand" loading="lazy"></span><span class="cname">New Zealand</span><span class="ccount" id="c-NZ">—</span></button>
+  <hr class="sb-div"><div class="sb-title">By genre</div>
+  <div class="genre-wrap" id="genreTags" role="list" aria-label="Filter par genre"></div>
+</nav>
+
+<!-- MAIN -->
+<main class="main" id="main-content">
+  <div class="api-status" aria-live="polite">
+    <span class="api-dot loading" id="apiDot" aria-hidden="true"></span>
+    <span id="apiStatus">Connexion à Radio Browser API…</span>
+  </div>
+  <div class="sec-hdr">
+    <h2 id="listTitle">All <em>stations</em></h2>
+    <span class="res-count" id="resCount" aria-live="polite"></span>
+  </div>
+  <section class="feat-strip" id="featStrip" aria-label="Stations à la une">
+    <button class="feat-card" id="fc0" aria-label="FIP Jazz — France">
+      <div class="fc-bg fc-fr"><div class="fc-teal-overlay"></div>
+        <div class="fc-meta"><div class="fc-flag" aria-hidden="true"><img src="https://flagcdn.com/w40/fr.png" srcset="https://flagcdn.com/w80/fr.png 2x" alt="France" loading="lazy"></div><div class="fc-country">France</div><div class="fc-name">FIP Jazz</div></div>
+        <div class="fc-play-btn" aria-hidden="true">▶</div>
+      </div>
+    </button>
+    <button class="feat-card" id="fc1" aria-label="Swiss Jazz — Suisse">
+      <div class="fc-bg fc-ch"><div class="fc-teal-overlay"></div>
+        <div class="fc-meta"><div class="fc-flag" aria-hidden="true"><img src="https://flagcdn.com/w40/ch.png" srcset="https://flagcdn.com/w80/ch.png 2x" alt="Switzerland" loading="lazy"></div><div class="fc-country">Switzerland</div><div class="fc-name">Radio Swiss Jazz</div></div>
+        <div class="fc-play-btn" aria-hidden="true">▶</div>
+      </div>
+    </button>
+    <button class="feat-card" id="fc2" aria-label="Musiq 3 — Belgium">
+      <div class="fc-bg fc-be"><div class="fc-teal-overlay"></div>
+        <div class="fc-meta"><div class="fc-flag" aria-hidden="true"><img src="https://flagcdn.com/w40/be.png" srcset="https://flagcdn.com/w80/be.png 2x" alt="Belgium" loading="lazy"></div><div class="fc-country">Belgium</div><div class="fc-name">Musiq 3</div></div>
+        <div class="fc-play-btn" aria-hidden="true">▶</div>
+      </div>
+    </button>
+  </section>
+  <div class="sec-hdr"><h2 id="listTitle2">All <em>stations</em></h2></div>
+  <ul id="stList" aria-label="Station List">
+    <li class="state-msg"><div class="spin" aria-hidden="true"></div><p>Chargement des stations…</p></li>
+  </ul>
+</main>
+
+<!-- PLAYER FIXE BAS -->
+<footer class="player-bar" aria-label="Lecteur audio">
+  <div class="now-playing">
+    <div class="np-tile-wrap" id="npTileWrap">
+      <div class="np-led" id="npLed" aria-hidden="true"></div>
+      <div class="np-tile" id="npTile" aria-hidden="true"></div>
+      <div class="buf-ring" id="bufRing" aria-hidden="true">
+        <svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="15"/></svg>
+      </div>
+    </div>
+    <div class="np-info">
+      <div class="np-station" id="npStation" aria-live="polite">Live Radio Stations</div>
+      <!-- np-track masqué : les métadonnées passent uniquement par le ticker -->
+      <div id="npTrack" style="display:none" aria-live="assertive" aria-atomic="true"></div>
+      <div class="np-badges">
+        <span class="np-live" aria-label="Live">● Live</span>
+        <div class="ticker-wrap" aria-hidden="true">
+          <div class="ticker-inner" id="tickerEl">
+            <span class="ticker-text" id="t1">Sélectionnez une station pour commencer l'écoute ✦ Live Radio Stations</span>
+            <span class="ticker-sep"> ✦ </span>
+            <span class="ticker-text" id="t2">Sélectionnez une station pour commencer l'écoute ✦ Live Radio Stations</span>
+            <span class="ticker-sep"> ✦ </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="controls" role="group" aria-label="Contrôles de lecture">
+    <div class="ctrl-btns">
+      <button class="ctrl-btn" onclick="prevSt()" aria-label="Station précédente">⏮</button>
+      <button class="ctrl-play" id="playBtn" onclick="togglePlay()" aria-label="Lecture / Pause">▶</button>
+      <button class="ctrl-btn" onclick="nextSt()" aria-label="Station suivante">⏭</button>
+    </div>
+    <div class="waveform" aria-hidden="true">
+      <div class="w-b" style="height:3px"></div><div class="w-b" style="height:9px"></div>
+      <div class="w-b" style="height:5px"></div><div class="w-b" style="height:13px"></div>
+      <div class="w-b" style="height:4px"></div><div class="w-b" style="height:11px"></div>
+      <div class="w-b" style="height:7px"></div><div class="w-b" style="height:14px"></div>
+    </div>
+  </div>
+  <div class="player-right">
+    <span class="vol-icon" aria-hidden="true">🔈</span>
+    <input type="range" class="vol-slider" id="volSlider" value="75" min="0" max="100" oninput="setVol(this.value)" aria-label="Volume">
+    <span class="vol-icon" aria-hidden="true">🔊</span>
+  </div>
+</footer>
+</div><!-- .app -->
+
+<audio id="aud" preload="none" crossorigin="anonymous" playsinline></audio>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ════════════════════════════════════════════════════════════════
+//  CONSTANTES & ÉTAT
+// ════════════════════════════════════════════════════════════════
+const API_HOSTS=[
+  'https://de1.api.radio-browser.info',
+  'https://nl1.api.radio-browser.info',
+  'https://at1.api.radio-browser.info'
+];
+let apiBase=API_HOSTS[0];
+
+// Villes UK ciblées (filtrage strict)
+const UK_CITIES=['glasgow','edinburgh','aberdeen','dundee','inverness','belfast','derry','londonderry'];
+
+const COUNTRIES={
+  FR:{flag:'https://flagcdn.com/w40/fr.png',label:'France'},CH:{flag:'https://flagcdn.com/w40/ch.png',label:'Switzerland'},BE:{flag:'https://flagcdn.com/w40/be.png',label:'Belgium'},
+  GB:{flag:'https://flagcdn.com/w40/gb.png',label:'Great Britain'},IE:{flag:'https://flagcdn.com/w40/ie.png',label:'Ireland'},DE:{flag:'https://flagcdn.com/w40/de.png',label:'Germany'},
+  IT:{flag:'https://flagcdn.com/w40/it.png',label:'Italy'},ES:{flag:'https://flagcdn.com/w40/es.png',label:'Spain'},NL:{flag:'https://flagcdn.com/w40/nl.png',label:'Netherlands'},
+  SE:{flag:'https://flagcdn.com/w40/se.png',label:'Sweden'},PT:{flag:'https://flagcdn.com/w40/pt.png',label:'Portugal'},US:{flag:'https://flagcdn.com/w40/us.png',label:'United States'},
+  CA:{flag:'https://flagcdn.com/w40/ca.png',label:'Canada'},AU:{flag:'https://flagcdn.com/w40/au.png',label:'Australia'},NZ:{flag:'https://flagcdn.com/w40/nz.png',label:'New Zealand'},
+};
+const BG={
+  FR:'linear-gradient(135deg,#0E1F3A,#1A3560)',CH:'linear-gradient(135deg,#1A0E20,#3A1545)',
+  BE:'linear-gradient(135deg,#0E2010,#1A4020)',GB:'linear-gradient(135deg,#0A0A20,#1A1A40)',
+  IE:'linear-gradient(135deg,#0A1A0A,#1A3A1A)',DE:'linear-gradient(135deg,#1A1005,#30200A)',
+  IT:'linear-gradient(135deg,#0A1A0A,#1A350A)',ES:'linear-gradient(135deg,#1A1005,#3A2005)',
+  NL:'linear-gradient(135deg,#0A0A1A,#1A1A3A)',SE:'linear-gradient(135deg,#0A1520,#0A2535)',
+  PT:'linear-gradient(135deg,#0A1A0A,#1A3020)',US:'linear-gradient(135deg,#0E0E25,#1A1A40)',
+  CA:'linear-gradient(135deg,#200A0A,#3A1010)',AU:'linear-gradient(135deg,#0A1520,#152035)',
+  NZ:'linear-gradient(135deg,#0A1020,#101A30)'
+};
+
+let allStations=[],filteredStations=[],cur=null,isPlaying=false,activeCo='all',searchQ='',hls=null;
+// État métadonnées Icecast
+let metaArtist='',metaTitle='',icpPlayer=null;
+
+const aud=document.getElementById('aud');
+aud.volume=0.75;
+
+// SVG icône musicale par défaut (fallback favicon)
+const DEFAULT_ICON_SVG=`<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <path d="M9 18V5l12-2v13" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" stroke="currentColor" fill="none"/>
+  <circle cx="6" cy="18" r="3" fill="currentColor" opacity=".7"/>
+  <circle cx="18" cy="16" r="3" fill="currentColor" opacity=".7"/>
+</svg>`;
+
+// ════════════════════════════════════════════════════════════════
+//  PROXY CORS — Configuration
+//  Utiliser un proxy inverse léger en cas de blocage CORS.
+//  Solutions : Nginx, Caddy, ou services publics de fallback.
+// ════════════════════════════════════════════════════════════════
+// Proxies CORS — utilisés seulement si lecture directe impossible.
+// corsProxyIndex : -1 = lecture directe, 0..N = proxy actif
+const CORS_PROXIES=[
+  (url)=>`https://corsproxy.io/?${encodeURIComponent(url)}`,
+  (url)=>`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  (url)=>`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+];
+let corsProxyIndex=-1; // -1 = lecture directe (sans proxy)
+
+function wrapWithProxy(url){
+  if(corsProxyIndex<0) return url;
+  const fn=CORS_PROXIES[corsProxyIndex];
+  return fn?fn(url):url;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MOTEUR MÉTADONNÉES — Architecture 3 couches
+//
+//  Couche 1 : IcecastMetadataPlayer (lib officielle)
+//             Fetch ICY dédié → onMetadata callback
+//  Couche 2 : Fetch ICY manuel + Worker inline
+//             Lit les premiers octets du flux pour extraire ICY-metaint
+//  Couche 3 : Poll Radio Browser /json/stations/byuuid/{id}
+//             Pour les infos statiques (genre, pays) si ICY échoue
+// ════════════════════════════════════════════════════════════════
+
+let metaPollTimer=null;       // timer pour le fallback poll
+let icyWorkerBlob=null;       // Blob URL du worker ICY manuel
+let icyWorker=null;           // Worker instance
+let metaLayer=0;              // couche active : 0=ICP, 1=ICY manuel, 2=poll
+
+/**
+ * handleMetadata(metadata)
+ * Point d'entrée unique pour toutes les couches.
+ * Accepte :
+ *   - {StreamTitle: "Artiste - Titre"}   (format ICY standard)
+ *   - {TITLE: "Titre", ARTIST: "Artiste"} (format Ogg/OGG)
+ *   - string brute
+ */
+function handleMetadata(metadata){
+  let raw = '';
+
+  if(typeof metadata === 'string'){
+    raw = metadata.trim();
+  } else if(metadata && typeof metadata === 'object'){
+    // Priorité : ARTIST + TITLE (Ogg / certains Icecast2)
+    if(metadata.ARTIST || metadata.TITLE){
+      metaArtist = (metadata.ARTIST || '').trim();
+      metaTitle  = (metadata.TITLE  || '').trim();
+      applyMetaUI();
+      return;
+    }
+    // StreamTitle standard ICY
+    if(metadata.StreamTitle !== undefined){
+      raw = metadata.StreamTitle.trim();
+    }
+  }
+
+  if(!raw) return;
+
+  // Nettoyage des valeurs vides communes ("  -  ", "- -", etc.)
+  if(/^[-\s]+$/.test(raw)) return;
+
+  // Séparation "Artiste - Titre" : premier " - " (avec espaces)
+  const sep = raw.indexOf(' - ');
+  if(sep > 0){
+    metaArtist = raw.substring(0, sep).trim();
+    metaTitle  = raw.substring(sep + 3).trim();
+  } else {
+    metaArtist = '';
+    metaTitle  = raw;
+  }
+
+  applyMetaUI();
+}
+
+/** Met à jour tous les éléments UI avec les métadonnées courantes */
+function applyMetaUI(){
+  if(!metaArtist && !metaTitle) return;
+
+  // ── Player bar ──
+  const trackEl = document.getElementById('npTrack');
+  if(trackEl){
+    if(metaArtist && metaTitle){
+      trackEl.innerHTML =
+        '<span class="np-artist">' + escH(metaArtist) + '</span>'
+        + ' <span class="np-sep">—</span> '
+        + '<span class="np-title">' + escH(metaTitle) + '</span>';
+    } else {
+      trackEl.innerHTML = '<span class="np-title">' + escH(metaTitle || metaArtist) + '</span>';
+    }
+    trackEl.style.display = 'block';
+  }
+
+  // ── Ticker défilant ──
+  setTickerMeta();
+
+  // ── Media Session API (verrouillage d'écran) ──
+  if(cur) syncMediaSession(cur, 'playing');
+
+  // ── Station row en cours de lecture ──
+  filterAndRender();
+
+  console.log('[Meta ✓] Artiste: "' + metaArtist + '" | Titre: "' + metaTitle + '"  [couche ' + metaLayer + ']');
+}
+
+// ──────────────────────────────────────────────
+// COUCHE 1 : IcecastMetadataPlayer (lib officielle)
+// ──────────────────────────────────────────────
+function startLayer1(url){
+  if(typeof IcecastMetadataPlayer === 'undefined'){
+    console.warn('[Meta] Lib ICP absente → couche 2');
+    startLayer2(url);
+    return;
+  }
+  try{
+    // Mode metadata-only : on passe l'audio element existant
+    // pour éviter un double fetch sur les serveurs à connexion unique
+    icpPlayer = new IcecastMetadataPlayer(url, {
+      onMetadata       : (meta) => { metaLayer=1; handleMetadata(meta); },
+      onMetadataEnqueue: (meta) => { metaLayer=1; handleMetadata(meta); },
+      onError          : (msg, err) => {
+        console.warn('[Meta L1] Erreur ICP:', msg);
+        // Basculer sur couche 2 sans stopper la lecture audio
+        startLayer2(url);
+      },
+      onRetry          : (msg) => console.warn('[Meta L1] Retry:', msg),
+      metadataTypes    : ['icy', 'ogg'],
+      icyCharacterEncoding: 'utf-8',
+      icyDetectionTimeout : 2000,
+      enableLogging    : false,
+    });
+    icpPlayer.play().catch(err => {
+      console.warn('[Meta L1] ICP play() échoué:', err);
+      startLayer2(url);
+    });
+    console.log('[Meta] Couche 1 (ICP) démarrée');
+  }catch(e){
+    console.warn('[Meta L1] Init échouée:', e);
+    startLayer2(url);
+  }
+}
+
+// ──────────────────────────────────────────────
+// COUCHE 2 : Fetch ICY manuel (Worker inline)
+// Parse les headers ICY directement dans le flux binaire
+// ──────────────────────────────────────────────
+const ICY_WORKER_CODE = `
+self.onmessage = async function(e) {
+  const { url } = e.data;
+  const CHUNK = 16384; // 16 Ko - assez pour les headers
+  let metaInt = 0, buf = new Uint8Array(0), headersDone = false;
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+
+  try {
+    const res = await fetch(url, {
+      headers: { 'Icy-MetaData': '1', 'Range': 'bytes=0-' },
+      cache: 'no-store',
+    });
+
+    // Lire les headers ICY dans les headers HTTP
+    const icyMeta = res.headers.get('icy-metaint');
+    if(icyMeta) metaInt = parseInt(icyMeta, 10);
+    
+    // Extraire StreamTitle des headers ICY de réponse
+    const icyTitle = res.headers.get('icy-name') || res.headers.get('icy-description');
+    if(icyTitle) self.postMessage({ type:'stationName', value: icyTitle });
+
+    if(!res.body){ self.postMessage({ type:'error', msg:'No body' }); return; }
+
+    const reader = res.body.getReader();
+    let audioPos = 0; // position dans le flux audio (entre deux blocs meta)
+
+    while(true) {
+      const { done, value } = await reader.read();
+      if(done) break;
+      
+      // Concaténer
+      const tmp = new Uint8Array(buf.length + value.length);
+      tmp.set(buf); tmp.set(value, buf.length);
+      buf = tmp;
+
+      if(metaInt === 0){
+        // Pas de métadonnées ICY inline → arrêter ce worker
+        self.postMessage({ type:'noIcy' });
+        reader.cancel();
+        return;
+      }
+
+      // Analyser le flux ICY : audio(metaInt) + [1 byte longueur][meta 16*N bytes]
+      let pos = 0;
+      while(pos < buf.length){
+        const remaining = metaInt - audioPos;
+        if(pos + remaining > buf.length) break; // besoin de plus de données
+        
+        pos += remaining; // avancer l'audio
+        audioPos = 0;
+
+        if(pos >= buf.length) break;
+        const metaLen = buf[pos] * 16; // longueur du bloc meta
+        pos++;
+
+        if(pos + metaLen > buf.length) break;
+        if(metaLen > 0){
+          const metaBlock = decoder.decode(buf.slice(pos, pos + metaLen));
+          // Parser StreamTitle='...';
+          const match = metaBlock.match(/StreamTitle='([^']*)'/i);
+          if(match && match[1]){
+            self.postMessage({ type: 'metadata', StreamTitle: match[1] });
+          }
+        }
+        pos += metaLen;
+        audioPos = 0;
+      }
+      // Garder le reste non traité
+      if(pos > 0 && pos < buf.length){
+        audioPos = buf.length - pos;
+        buf = buf.slice(pos);
+      } else if(pos >= buf.length){
+        buf = new Uint8Array(0);
+        audioPos += value.length; // approximation
+      }
+
+      // Limiter la taille du buffer en mémoire
+      if(buf.length > 65536) buf = buf.slice(buf.length - 65536);
+    }
+  } catch(err) {
+    self.postMessage({ type: 'error', msg: err.message });
+  }
+};
+`;
+
+function startLayer2(url){
+  stopIcyWorker();
+  if(isHLS(url)){ startLayer3(); return; }
+
+  try{
+    const blob = new Blob([ICY_WORKER_CODE], { type: 'application/javascript' });
+    icyWorkerBlob = URL.createObjectURL(blob);
+    icyWorker = new Worker(icyWorkerBlob);
+
+    icyWorker.onmessage = function(e){
+      const d = e.data;
+      if(d.type === 'metadata'){
+        metaLayer = 2;
+        handleMetadata({ StreamTitle: d.StreamTitle });
+      } else if(d.type === 'noIcy'){
+        console.warn('[Meta L2] Pas de ICY inline → couche 3');
+        startLayer3();
+      } else if(d.type === 'error'){
+        console.warn('[Meta L2] Worker erreur:', d.msg);
+        startLayer3();
+      } else if(d.type === 'stationName' && d.value && !metaTitle){
+        // Nom de la station depuis les headers ICY
+        metaTitle = d.value;
+        applyMetaUI();
+      }
+    };
+    icyWorker.onerror = (e) => {
+      console.warn('[Meta L2] Worker crash:', e);
+      startLayer3();
+    };
+    icyWorker.postMessage({ url });
+    console.log('[Meta] Couche 2 (ICY Worker) démarrée');
+  }catch(e){
+    console.warn('[Meta L2] Worker non supporté:', e);
+    startLayer3();
+  }
+}
+
+function stopIcyWorker(){
+  if(icyWorker){ try{ icyWorker.terminate(); }catch(e){} icyWorker=null; }
+  if(icyWorkerBlob){ URL.revokeObjectURL(icyWorkerBlob); icyWorkerBlob=null; }
+}
+
+// ──────────────────────────────────────────────
+// COUCHE 3 : Poll Radio Browser API
+// Interroge les infos de la station toutes les 30s
+// Affiche au moins le genre et le pays
+// ──────────────────────────────────────────────
+function startLayer3(){
+  stopMetaPoll();
+  if(!cur) return;
+  metaLayer = 3;
+  console.log('[Meta] Couche 3 (Poll API) démarrée');
+
+  async function pollOnce(){
+    if(!cur || !isPlaying) return;
+    try{
+      const r = await fetch(apiBase + '/json/stations/byuuid/' + cur.id,
+        { headers: {'User-Agent': 'LiveRadioStations/1.0'} });
+      if(!r.ok) return;
+      const [st] = await r.json();
+      if(!st) return;
+
+      // Construire une "info" avec ce qu'on a
+      const genre = st.tags ? st.tags.split(',')[0].trim() : '';
+      const info = [
+        genre ? '♪ ' + genre : '',
+        st.bitrate ? st.bitrate + ' kbps' : '',
+        st.codec || '',
+      ].filter(Boolean).join('  ·  ');
+
+      if(info && !metaTitle){
+        metaTitle  = info;
+        metaArtist = '';
+        applyMetaUI();
+      }
+    }catch(e){ /* silencieux */ }
+  }
+
+  pollOnce();
+  metaPollTimer = setInterval(pollOnce, 30000);
+}
+
+function stopMetaPoll(){
+  if(metaPollTimer){ clearInterval(metaPollTimer); metaPollTimer=null; }
+}
+
+// ──────────────────────────────────────────────
+// API publique : start / stop
+// ──────────────────────────────────────────────
+function startIcecastMetadata(url){
+  stopIcecastMetadata();
+  metaArtist = ''; metaTitle = ''; metaLayer = 0;
+  
+  const trackEl = document.getElementById('npTrack');
+  if(trackEl){ trackEl.textContent = ''; trackEl.style.display='none'; }
+
+  if(isHLS(url)){
+    // HLS : pas d'ICY, démarrer directement couche 3
+    startLayer3();
+    return;
+  }
+  // Démarrer par la couche 1
+  startLayer1(url);
+}
+
+function stopIcecastMetadata(){
+  if(icpPlayer){ try{ icpPlayer.stop(); }catch(e){} icpPlayer=null; }
+  stopIcyWorker();
+  stopMetaPoll();
+  metaArtist = ''; metaTitle = ''; metaLayer = 0;
+  const trackEl = document.getElementById('npTrack');
+  if(trackEl){ trackEl.textContent=''; trackEl.style.display='none'; }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  API RADIO BROWSER
+// ════════════════════════════════════════════════════════════════
+async function tryApiHost(h){
+  const r=await fetch(h+'/json/stations/search?limit=1&hidebroken=true',{headers:{'User-Agent':'LiveRadioStations/1.0'}});
+  if(!r.ok)throw 0;return h;
+}
+async function findWorkingApi(){
+  for(const h of API_HOSTS){try{return await tryApiHost(h);}catch(e){}}
+  throw new Error('No API');
+}
+async function fetchStationsByCountry(co,limit=20){
+  // On récupère 3× la limite pour compenser les stations mortes non signalées
+  const p=new URLSearchParams({
+    countrycode:co,
+    limit: limit*3,
+    order:'votes',
+    reverse:'true',
+    hidebroken:'true',
+  });
+  const r=await fetch(apiBase+'/json/stations/search?'+p,{headers:{'User-Agent':'LiveRadioStations/1.0'}});
+  if(!r.ok)throw 0;
+  const all=await r.json();
+  // Filtre : URL requise, pas de micro-bitrate (< 24 kbps seulement)
+  return all
+    .filter(st=>(st.url_resolved||st.url) && !(st.bitrate>0&&st.bitrate<24))
+    .slice(0,limit);
+}
+
+// Filtrage UK Cities — recherche par tags/state/city dans l'API
+async function fetchUKCitiesStations(){
+  const results=await Promise.allSettled(
+    UK_CITIES.map(city=>
+      fetch(apiBase+'/json/stations/search?'+new URLSearchParams({
+        countrycode:'GB',tag:city,limit:15,order:'votes',reverse:'true',hidebroken:'true'
+      }),{headers:{'User-Agent':'LiveRadioStations/1.0'}}).then(r=>r.ok?r.json():[])
+    )
+  );
+  const seen=new Set();
+  const stations=[];
+  results.forEach((res,i)=>{
+    if(res.status!=='fulfilled')return;
+    res.value.forEach(st=>{
+      if(seen.has(st.stationuuid))return;
+      seen.add(st.stationuuid);
+      if(!st.url_resolved&&!st.url)return;
+      // Vérifier que la station est réellement liée à une ville cible
+      const hay=(st.tags+' '+(st.state||'')+' '+(st.name||'')).toLowerCase();
+      const matchedCity=UK_CITIES.find(c=>hay.includes(c));
+      if(!matchedCity)return;
+      stations.push({
+        id:st.stationuuid,name:st.name.trim(),co:'GB',flag:'https://flagcdn.com/w40/gb.png',
+        city:matchedCity.charAt(0).toUpperCase()+matchedCity.slice(1),
+        genre:st.tags?st.tags.split(',')[0].trim():'—',tags:st.tags||'',
+        url:st.url_resolved||st.url,url_resolved:st.url_resolved,
+        favicon:st.favicon||'',votes:st.votes||0,codec:st.codec||'',bitrate:st.bitrate||0,
+        desc:'UK · '+matchedCity.charAt(0).toUpperCase()+matchedCity.slice(1)+
+             (st.bitrate?' · '+st.bitrate+'kbps':'')+' · '+(st.codec||''),
+        isUKCity:true,
+      });
+    });
+  });
+  return stations;
+}
+
+async function fetchAllStations(){
+  setApiStatus('loading','Connexion à Radio Browser API…');
+  try{
+    apiBase=await findWorkingApi();
+    setApiStatus('loading','Chargement des stations…');
+    const countries=Object.keys(COUNTRIES);
+    const FR_BOOST=['FR','CH','BE'];
+    const [mainResults,ukCitiesRaw]=await Promise.all([
+      Promise.allSettled(countries.map(c=>fetchStationsByCountry(c,FR_BOOST.includes(c)?40:25))),
+      fetchUKCitiesStations()
+    ]);
+    allStations=[];
+    mainResults.forEach((res,i)=>{
+      if(res.status!=='fulfilled')return;
+      const co=countries[i];
+      res.value.forEach(st=>{
+        if(!st.url_resolved&&!st.url)return;
+        if(st.bitrate&&st.bitrate>0&&st.bitrate<24)return; // tolérer 24-32 kbps (NZ/AU)
+        allStations.push({
+          id:st.stationuuid,name:st.name.trim(),co,flag:COUNTRIES[co]?.flag||'https://flagcdn.com/w40/un.png',
+          genre:st.tags?st.tags.split(',')[0].trim():'—',tags:st.tags||'',
+          url:st.url_resolved||st.url,url_resolved:st.url_resolved,
+          favicon:st.favicon||'',votes:st.votes||0,codec:st.codec||'',bitrate:st.bitrate||0,
+          desc:(COUNTRIES[co]?.label||co)+(st.bitrate?' · '+st.bitrate+'kbps':'')+' · '+(st.codec||''),
+          isUKCity:false,city:null,
+        });
+      });
+    });
+    // Fusionner les stations UK Cities (sans doublon)
+    const existingIds=new Set(allStations.map(s=>s.id));
+    ukCitiesRaw.forEach(s=>{if(!existingIds.has(s.id))allStations.push(s);});
+
+    updateCounts();buildGenreTags();setupFeatured();filterAndRender();
+    setApiStatus('ok',allStations.length+' stations chargées');
+  }catch(e){
+    setApiStatus('error','Erreur API — rechargez la page');
+    document.getElementById('stList').innerHTML='<li class="state-msg"><p>Impossible de contacter Radio Browser API.<br>Vérifiez votre connexion.</p></li>';
+  }
+}
+
+function setApiStatus(state,msg){
+  const d=document.getElementById('apiDot');d.className='api-dot';
+  if(state==='ok')d.classList.add('ok');
+  if(state==='loading')d.classList.add('loading');
+  document.getElementById('apiStatus').textContent=msg;
+}
+
+function updateCounts(){
+  document.getElementById('c-all').textContent=allStations.length;
+  Object.keys(COUNTRIES).forEach(co=>{
+    const el=document.getElementById('c-'+co);
+    if(el)el.textContent=allStations.filter(s=>s.co===co).length;
+  });
+  // Compteur UK Cities
+  const ukC=document.getElementById('c-GB_CITIES');
+  if(ukC)ukC.textContent=allStations.filter(s=>s.isUKCity).length;
+}
+
+function buildGenreTags(){
+  const counts={};
+  allStations.forEach(s=>{if(!s.genre||s.genre==='—')return;const g=s.genre.toLowerCase();counts[g]=(counts[g]||0)+1;});
+  const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,12).map(e=>e[0]);
+  const wrap=document.getElementById('genreTags');wrap.innerHTML='';
+  top.forEach(g=>{
+    const el=document.createElement('span');
+    el.className='g-tag';el.textContent=g;
+    el.setAttribute('role','listitem');
+    el.onclick=()=>el.classList.toggle('active');
+    wrap.appendChild(el);
+  });
+}
+
+function setupFeatured(){
+  const featured=[
+    {co:'FR',keywords:['fip']},
+    {co:'CH',keywords:['swiss jazz','radio swiss jazz']},
+    {co:'BE',keywords:['musiq','classic 21']}
+  ];
+  featured.forEach((f,i)=>{
+    const card=document.getElementById('fc'+i);if(!card)return;
+    const found=allStations.find(s=>s.co===f.co&&f.keywords.some(k=>s.name.toLowerCase().includes(k)))||allStations.find(s=>s.co===f.co);
+    if(!found)return;
+    card.querySelector('.fc-name').textContent=found.name;
+    card.onclick=()=>{playSt(found);closeSidebarMobile();};
+    card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();playSt(found);}};
+    const btn=card.querySelector('.fc-play-btn');
+    if(btn)btn.onclick=e=>{e.stopPropagation();playSt(found);};
+  });
+}
+
+function getFiltered(){
+  return allStations.filter(s=>{
+    const mc=activeCo==='all'||s.co===activeCo;
+    const ms=!searchQ||
+      s.name.toLowerCase().includes(searchQ.toLowerCase())||
+      s.genre.toLowerCase().includes(searchQ.toLowerCase())||
+      (COUNTRIES[s.co]?.label||'').toLowerCase().includes(searchQ.toLowerCase())||
+      (s.city||'').toLowerCase().includes(searchQ.toLowerCase());
+    return mc&&ms;
+  });
+}
+
+function filterAndRender(){
+  filteredStations=getFiltered();
+  document.getElementById('resCount').textContent=
+    filteredStations.length+' station'+(filteredStations.length!==1?'s':'');
+  const el=document.getElementById('stList');
+  if(!filteredStations.length){
+    el.innerHTML='<li class="state-msg"><p>Aucune station trouvée</p></li>';
+    return;
+  }
+  el.innerHTML='';
+  filteredStations.forEach((s,i)=>{
+    const row=document.createElement('li');
+    const isCur=cur&&s.id===cur.id;
+    row.className='st-row'+(isCur?' playing':'');
+    row.style.animationDelay=Math.min(i*0.018,0.45)+'s';
+    row.setAttribute('tabindex','0');
+    row.setAttribute('aria-label',s.name+' — '+s.desc);
+    row.onclick=()=>{playSt(s);closeSidebarMobile();};
+    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();playSt(s);}};
+    const bg=BG[s.co]||'linear-gradient(135deg,#1A2540,#0E1628)';
+    const isCP=isCur&&isPlaying;
+
+    // Logo : image ou SVG icône musicale par défaut
+    let logoHtml;
+    if(s.favicon){
+      logoHtml=`<img src="${escH(s.favicon)}" alt="" loading="lazy"
+        onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="st-logo-svg" style="display:none">${DEFAULT_ICON_SVG}</div>`;
+    } else {
+      logoHtml=`<div class="st-logo-svg">${DEFAULT_ICON_SVG}</div>`;
+    }
+
+    // Badge ville UK
+    const cityBadge=s.isUKCity&&s.city?
+      `<span class="city-badge">📍 ${escH(s.city)}</span>`:'';
+
+    row.innerHTML=`
+      <div class="st-logo" style="background:${bg}">
+        <div class="st-led${isCP?' on':''}"></div>
+        ${logoHtml}
+      </div>
+      <div class="st-info">
+        <div class="st-name">${escH(s.name)}</div>
+        <div class="st-meta">
+          <span class="st-genre">${escH(s.genre||'—')}</span>
+          ${cityBadge}
+          <span class="st-desc">${escH(s.desc)}</span>
+        </div>
+        ${isCP&&(metaArtist||metaTitle)?`<div class="st-meta-track">${metaArtist?'<b>'+escH(metaArtist)+'</b> — ':''}${escH(metaTitle)}</div>`:''}
+      </div>
+      <span class="st-flag" aria-hidden="true"><img src="${s.flag}" alt="${escH(s.co)}" loading="lazy" onerror="this.style.display='none'"></span>
+      <div class="st-play" aria-hidden="true">${isCP?'<div class="eq"><div class="eq-b"></div><div class="eq-b"></div><div class="eq-b"></div></div>':'▶'}</div>`;
+    el.appendChild(row);
+  });
+}
+
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function getFav(url){try{return 'https://www.google.com/s2/favicons?domain='+new URL(url).hostname+'&sz=64';}catch{return '';}}
+
+// ════════════════════════════════════════════════════════════════
+//  UI HELPERS
+// ════════════════════════════════════════════════════════════════
+let _toastT=null;
+function toast(msg,type='teal',ms=3500){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className='on '+type;
+  if(_toastT)clearTimeout(_toastT);
+  _toastT=setTimeout(()=>{el.className='';},ms);
+}
+function setBar(on){document.getElementById('statusBar').classList.toggle('on',on);}
+function setBuffering(on){
+  document.getElementById('npTileWrap').classList.toggle('buffering',on);
+  setBar(on);
+  const led=document.getElementById('npLed');
+  if(led){
+    if(on){led.classList.add('buffering');led.classList.remove('on');}
+    else{led.classList.remove('buffering');if(isPlaying)led.classList.add('on');}
+  }
+}
+function updateStatus(msg){
+  const el=document.getElementById('npStation');
+  if(!el)return;
+  el.textContent=cur?(msg?cur.name+'  '+msg:cur.name):'Live Radio Stations';
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MEDIA SESSION API
+// ════════════════════════════════════════════════════════════════
+function syncMediaSession(s,state){
+  if(!('mediaSession' in navigator))return;
+  if(state==='paused'){navigator.mediaSession.playbackState='paused';return;}
+  const art=[];
+  if(s.favicon){
+    art.push({src:s.favicon,sizes:'96x96',type:'image/png'});
+    art.push({src:s.favicon,sizes:'128x128',type:'image/png'});
+  }
+  art.push({
+    src:"data:image/svg+xml,"+encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="90" fill="#0E1628"/><text y="360" x="256" text-anchor="middle" font-size="300" font-family="Arial" fill="#00ff7f">&#9835;</text></svg>'
+    ),sizes:'512x512',type:'image/svg+xml'
+  });
+  navigator.mediaSession.metadata=new MediaMetadata({
+    title: metaTitle||s.name||'Live Radio Stations',
+    artist: metaArtist||(s.genre?'Jazz · '+s.genre:'Jazz · Radio Live'),
+    album: s.name||'Live Radio Stations',
+    artwork: art
+  });
+  navigator.mediaSession.playbackState='playing';
+  const set=(a,fn)=>{try{navigator.mediaSession.setActionHandler(a,fn);}catch(_){}};
+  set('play',()=>{if(!isPlaying)togglePlay();});
+  set('pause',()=>{if(isPlaying)togglePlay();});
+  set('stop',()=>{if(isPlaying)togglePlay();});
+  set('previoustrack',()=>prevSt());
+  set('nexttrack',()=>nextSt());
+}
+
+// ════════════════════════════════════════════════════════════════
+//  STREAM ENGINE — Reconnect + Timeout CORS
+// ════════════════════════════════════════════════════════════════
+let retryTimer=null,stallTimer=null,retryCount=0;
+// Timeouts adaptés aux flux radio distants (NZ, AU, US, CA)
+const MAX_RETRIES   = 5;      // 5 tentatives puis station suivante automatiquement
+const BASE_DELAY    = 2500;   // délai initial entre tentatives
+const MAX_DELAY     = 15000;  // délai max 15s
+const STALL_TIMEOUT = 15000;  // 15s avant de déclarer un flux bloqué (flux transocéaniques)
+const CONNECT_TIMEOUT = 20000; // 20s timeout initial
+
+function isHLS(url){
+  if(!url)return false;
+  const u=url.toLowerCase();
+  return u.includes('.m3u8')||u.includes('/hls')||u.endsWith('/live')||
+         u.includes('chunklist')||u.includes('stream.m3u')||
+         u.includes('playlist.m3u')||u.includes('/live/hls')||
+         u.includes('mpegurl');
+}
+function destroyHls(){if(hls){try{hls.destroy();}catch(e){}hls=null;}}
+function clearRetry(){
+  if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}
+  if(stallTimer){clearTimeout(stallTimer);stallTimer=null;}
+  retryCount=0;
+}
+function getVol(){const s=document.getElementById('volSlider');return s?parseInt(s.value,10)/100:0.75;}
+
+function scheduleReconnect(station){
+  if(!isPlaying||!station)return;
+  if(retryCount>=MAX_RETRIES){
+    // Station morte — passer automatiquement à la suivante
+    toast('Station indisponible — station suivante…','gold',3500);
+    setBuffering(false);
+    retryCount=0;corsProxyIndex=-1;
+    setTimeout(()=>{ if(isPlaying) nextSt(); },1500);
+    return;
+  }
+  retryCount++;
+  const delay=Math.min(BASE_DELAY*Math.pow(1.5,retryCount-1),MAX_DELAY);
+  const msg='↻ Reconnexion '+retryCount+'/'+MAX_RETRIES+'…';
+  updateStatus(msg);
+  setBuffering(true);
+  retryTimer=setTimeout(()=>{
+    if(isPlaying&&cur&&cur.id===station.id){
+      try{aud.pause();aud.src='';aud.load();}catch(e){}
+      playSt(station);
+    }
+  },delay);
+}
+
+aud.addEventListener('waiting',()=>{
+  if(!isPlaying)return;setBuffering(true);
+  stallTimer=setTimeout(()=>{if(isPlaying&&cur&&!retryTimer)scheduleReconnect(cur);},STALL_TIMEOUT);
+});
+aud.addEventListener('playing',()=>{
+  if(stallTimer){clearTimeout(stallTimer);stallTimer=null;}
+  setBuffering(false);retryCount=0;updateStatus('');
+  document.getElementById('playBtn').textContent='⏸';
+  if(cur)syncMediaSession(cur,'playing');
+});
+aud.addEventListener('stalled',()=>{if(isPlaying&&cur&&!retryTimer)scheduleReconnect(cur);});
+aud.addEventListener('error',()=>{
+  if(!isPlaying||!cur)return;
+  // Activer le prochain proxy si lecture directe a échoué
+  if(corsProxyIndex<0){
+    corsProxyIndex=0;
+    console.warn('[CORS] Lecture directe échouée — proxy '+corsProxyIndex);
+    // Pas de toast ici : on réessaie silencieusement
+  } else if(corsProxyIndex<CORS_PROXIES.length-1){
+    corsProxyIndex++;
+    console.warn('[CORS] Proxy '+corsProxyIndex+' activé');
+  }
+  if(!retryTimer)scheduleReconnect(cur);
+});
+aud.addEventListener('ended',()=>{if(cur)nextSt();});
+
+/**
+ * attemptPlay(url, onOk, onFail)
+ *
+ * Stratégie en 2 passes pour compatibilité maximale :
+ *
+ * Passe 1 — SANS crossOrigin (compatible 100% des serveurs radio)
+ *   L'audio joue sur tous les serveurs, même sans CORS déclaré.
+ *   Les métadonnées ICY sont récupérées en parallèle si possible.
+ *
+ * Passe 2 — Même URL via proxy CORS (si passe 1 échoue)
+ *   corsProxyIndex est incrémenté par le handler aud.error avant
+ *   que scheduleReconnect appelle à nouveau attemptPlay.
+ *
+ * Timeout : CONNECT_TIMEOUT ms (20s) — adapté aux flux transocéaniques.
+ */
+function attemptPlay(url, onOk, onFail){
+  destroyHls();
+  const proxiedUrl = wrapWithProxy(url);
+  let settled = false;
+  let connectTimer = setTimeout(()=>{
+    if(settled) return;
+    settled = true;
+    console.warn('[Timeout] '+CONNECT_TIMEOUT+'ms — '+url);
+    onFail();
+  }, CONNECT_TIMEOUT);
+
+  function done(ok){
+    if(settled) return;
+    settled = true;
+    clearTimeout(connectTimer);
+    if(ok) onOk(); else onFail();
+  }
+
+  // ── HLS (m3u8) ──────────────────────────────────────────────
+  if(isHLS(proxiedUrl) && typeof Hls !== 'undefined' && Hls.isSupported()){
+    hls = new Hls({
+      enableWorker        : true,
+      lowLatencyMode      : false,
+      maxBufferLength     : 45,
+      maxMaxBufferLength  : 90,
+      fragLoadingMaxRetry : 4,
+      manifestLoadingMaxRetry: 4,
+      fragLoadingRetryDelay   : 1500,
+      manifestLoadingRetryDelay: 1500,
+      levelLoadingMaxRetry    : 4,
+      levelLoadingRetryDelay  : 1500,
+      xhrSetup: xhr=>{ xhr.withCredentials=false; },
+    });
+    hls.loadSource(proxiedUrl);
+    hls.attachMedia(aud);
+    hls.on(Hls.Events.MANIFEST_PARSED, ()=>{
+      aud.volume = getVol();
+      aud.play().then(()=>done(true)).catch(()=>done(false));
+    });
+    hls.on(Hls.Events.ERROR, (_,d)=>{
+      if(d.fatal){ destroyHls(); done(false); }
+    });
+    return;
+  }
+
+  // ── Flux MP3/AAC/OGG — SANS crossOrigin (passe 1 et passe proxy) ──
+  // crossOrigin='anonymous' est intentionnellement omis :
+  // il provoque un refus sur les serveurs sans Access-Control-Allow-Origin.
+  // Les métadonnées ICY sont récupérées par IcecastMetadataPlayer en parallèle.
+  aud.removeAttribute('crossOrigin');
+  aud.src     = proxiedUrl;
+  aud.volume  = getVol();
+  aud.preload = 'none';
+  aud.load();
+  aud.play()
+    .then(()=>done(true))
+    .catch(err=>{
+      console.warn('[Play] Erreur play():', err.message);
+      done(false);
+    });
+}
+
+function playSt(s){
+  clearRetry();stopIcecastMetadata();
+  cur=s;isPlaying=true;retryCount=0;corsProxyIndex=-1; // -1 = lecture directe
+  fetch(apiBase+'/json/url/'+s.id,{method:'GET'}).catch(()=>{});
+  const urls=[];
+  if(s.url_resolved&&s.url_resolved!==s.url)urls.push(s.url_resolved);
+  if(s.url)urls.push(s.url);
+  let ui=0;
+  function tryUrl(){
+    if(ui>=urls.length){scheduleReconnect(s);return;}
+    const url=urls[ui++];setBuffering(true);
+    attemptPlay(url,
+      ()=>{
+        setBuffering(false);retryCount=0;updateStatus('');
+        syncMediaSession(s,'playing');
+        // Démarrer l'extraction des métadonnées Icecast
+        startIcecastMetadata(url);
+      },
+      ()=>tryUrl()
+    );
+  }
+  tryUrl();
+  document.getElementById('playBtn').textContent='⏸';
+  document.getElementById('playBtn').setAttribute('aria-label','Pause');
+  document.getElementById('npStation').textContent=s.name;
+  const _tk=document.getElementById('npTrack');
+  if(_tk){_tk.textContent='';_tk.style.display='none';}
+  const led=document.getElementById('npLed');
+  if(led){led.classList.add('on');led.classList.remove('buffering');}
+  // Tile
+  const tile=document.getElementById('npTile');
+  const fav=s.favicon||getFav(s.url);
+  tile.innerHTML='';
+  if(fav){
+    const img=document.createElement('img');
+    img.src=fav;img.alt=s.name;img.loading='lazy';
+    img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:9px';
+    img.onerror=()=>{
+      img.remove();
+      // Fallback SVG note musicale dans la tile
+      tile.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--teal);opacity:.7">${DEFAULT_ICON_SVG}</div>`;
+    };
+    tile.appendChild(img);
+  } else {
+    tile.innerHTML=`<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--teal);opacity:.7">${DEFAULT_ICON_SVG}</div>`;
+  }
+  setTicker(s);filterAndRender();
+}
+
+function togglePlay(){
+  if(!cur)return;
+  const led=document.getElementById('npLed');
+  const btn=document.getElementById('playBtn');
+  if(isPlaying){
+    clearRetry();destroyHls();stopIcecastMetadata();
+    aud.pause();isPlaying=false;setBuffering(false);
+    syncMediaSession(cur,'paused');
+    btn.textContent='▶';btn.setAttribute('aria-label','Lecture');
+    if(led){led.classList.remove('on');led.classList.remove('buffering');}
+    filterAndRender();
+  } else {
+    isPlaying=true;if(led)led.classList.add('on');playSt(cur);
+  }
+}
+function prevSt(){const l=filteredStations,i=cur?l.findIndex(s=>s.id===cur.id):-1;playSt(i>0?l[i-1]:l[l.length-1]);}
+function nextSt(){const l=filteredStations,i=cur?l.findIndex(s=>s.id===cur.id):-1;playSt(i<l.length-1?l[i+1]:l[0]);}
+function setVol(v){aud.volume=v/100;}
+
+function setTicker(s){
+  const parts=[
+    '♪  '+s.name,
+    COUNTRIES[s.co]?.label||s.co,
+    s.genre&&s.genre!=='—'?s.genre:'',
+    s.bitrate?s.bitrate+' kbps':'',
+    s.codec||''
+  ].filter(Boolean);
+  const p=parts.join('   ✦   ');
+  document.getElementById('t1').textContent=p;
+  document.getElementById('t2').textContent=p;
+  const dur=Math.max(18,Math.min(50,p.length*0.42));
+  const inner=document.getElementById('tickerEl');
+  if(inner) inner.style.animationDuration=dur+'s';
+}
+function setTickerMeta(){
+  if(!cur)return;
+  let parts=[];
+  if(metaArtist && metaTitle){
+    // Format principal : ♪ Artiste — Titre
+    parts.push('♪  '+metaArtist+'  —  '+metaTitle);
+  } else if(metaTitle){
+    parts.push('♪  '+metaTitle);
+  }
+  // Infos station toujours présentes
+  const country=COUNTRIES[cur.co]?.label||cur.co;
+  parts.push(cur.name);
+  if(cur.genre && cur.genre!=='—') parts.push(cur.genre);
+  parts.push(country);
+  if(cur.bitrate) parts.push(cur.bitrate+' kbps');
+  const text=parts.join('   ✦   ');
+  document.getElementById('t1').textContent=text;
+  document.getElementById('t2').textContent=text;
+  // Adapter la vitesse selon la longueur du texte
+  const dur=Math.max(18,Math.min(50,text.length*0.42));
+  const inner=document.getElementById('tickerEl');
+  if(inner) inner.style.animationDuration=dur+'s';
+}
+
+// ════════════════════════════════════════════════════════════════
+//  NAVIGATION & SIDEBAR
+// ════════════════════════════════════════════════════════════════
+const LABELS={
+  all:'Toutes les <em>stations</em>',
+
+  FR:'French <em>stations</em>',CH:'Swiss <em>stations</em>',BE:'Belgium <em>stations</em>',
+  GB:'UK <em>stations</em>',IE:'Irish <em>stations</em>',DE:'German <em>stations</em>',
+  IT:'Italian <em>stations</em>',ES:'Spanish <em>stations</em>',NL:'Netherlands <em>stations</em>',
+  SE:'Swedish <em>stations</em>',PT:'Portuguese <em>stations</em>',US:'US <em>stations</em>',
+  CA:'Canadian <em>stations</em>',AU:'Australian <em>stations</em>',NZ:'New Zealand <em>néo-stations</em>'
+};
+function filterByCountry(co,btn){
+  activeCo=co;
+  document.querySelectorAll('.country-btn').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-pressed','false');});
+  btn.classList.add('active');btn.setAttribute('aria-pressed','true');
+  const h=LABELS[co]||'All <em>stations</em>';
+  document.getElementById('listTitle').innerHTML=h;
+  document.getElementById('listTitle2').innerHTML=h;
+  filterAndRender();
+}
+function filterStations(){searchQ=document.getElementById('searchInput').value;filterAndRender();}
+
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar'),bd=document.getElementById('sidebarBackdrop'),hb=document.getElementById('hamburger');
+  const open=sb.classList.toggle('open');
+  bd.classList.toggle('open',open);hb.classList.toggle('active',open);
+  hb.setAttribute('aria-expanded',open);
+  document.body.style.overflow=open&&window.innerWidth<992?'hidden':'';
+}
+function closeSidebarMobile(){
+  if(window.innerWidth<=992){
+    const sb=document.getElementById('sidebar'),bd=document.getElementById('sidebarBackdrop'),hb=document.getElementById('hamburger');
+    sb.classList.remove('open');bd.classList.remove('open');
+    hb.classList.remove('active');hb.setAttribute('aria-expanded','false');
+    document.body.style.overflow='';
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.getElementById('sidebar').classList.contains('open'))closeSidebarMobile();
+});
+
+// ════════════════════════════════════════════════════════════════
+//  PWA — SW + Manifest + Install
+// ════════════════════════════════════════════════════════════════
+const SW_CODE="const VERSION='lrs-v2',CS=VERSION+'-s',CF=VERSION+'-f';\nconst SHELL=['https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.7/hls.min.js','https://cdn.jsdelivr.net/npm/icecast-metadata-js@1.18.0/dist/icecast-metadata-js.min.js'];\nconst FONTS=['https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&display=swap'];\nfunction isSt(u){try{const p=new URL(u).pathname.toLowerCase(),h=new URL(u).hostname;return p.endsWith('.mp3')||p.endsWith('.aac')||p.endsWith('.ogg')||p.endsWith('.m3u8')||p.includes('/stream')||p.includes('/live')||h.includes('icecast')||h.includes('shoutcast');}catch{return false;}}\nfunction isApi(u){return u.includes('radio-browser.info');}\nfunction isFont(u){return u.includes('fonts.googleapis')||u.includes('fonts.gstatic');}\nfunction isCDN(u){return u.includes('cdnjs.cloudflare')||u.includes('cdn.jsdelivr');}\nself.addEventListener('install',ev=>{ev.waitUntil(Promise.all([caches.open(CS).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u).catch(()=>{})))),caches.open(CF).then(c=>Promise.allSettled(FONTS.map(u=>c.add(u).catch(()=>{}))))]).then(()=>self.skipWaiting()));});\nself.addEventListener('activate',ev=>{ev.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CS&&k!==CF).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});\nself.addEventListener('fetch',ev=>{const url=ev.request.url;\n  if(isSt(url)){ev.respondWith(fetch(ev.request).catch(()=>new Response('',{status:503})));return;}\n  if(isApi(url)){ev.respondWith(nf(ev.request,CS,7000));return;}\n  if(isFont(url)){ev.respondWith(cf(ev.request,CF));return;}\n  if(isCDN(url)||ev.request.destination==='image'){ev.respondWith(cf(ev.request,CS));return;}\n  ev.respondWith(fetch(ev.request).then(r=>{if(r&&r.status===200)caches.open(CS).then(c=>c.put(ev.request,r.clone()));return r;}).catch(()=>caches.match(ev.request)));\n});\nasync function cf(req,name){const c=await caches.open(name);const h=await c.match(req);if(h)return h;const r=await fetch(req).catch(()=>new Response('',{status:408}));if(r&&r.status===200)c.put(req,r.clone());return r;}\nasync function nf(req,name,ms){const c=await caches.open(name);const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),ms);try{const r=await fetch(req,{signal:ctrl.signal});clearTimeout(t);if(r&&r.status===200)c.put(req,r.clone());return r;}catch{clearTimeout(t);return(await c.match(req))||new Response('{\"error\":\"offline\"}',{status:503,headers:{'Content-Type':'application/json'}});}}\nself.addEventListener('message',ev=>{if(ev.data==='SKIP_WAITING')self.skipWaiting();});";
+const MANIFEST_JSON='{"name":"Live Radio Stations","short_name":"Live Radio","description":"Worldwide radio stations","start_url":"./?pwa=1","id":"lrs-1","display":"standalone","display_override":["standalone","minimal-ui"],"background_color":"#0E1628","theme_color":"#38C9C9","orientation":"any","lang":"fr","scope":"./","categories":["music","entertainment"],"icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 512 512\'%3E%3Crect width=\'512\' height=\'512\' rx=\'90\' fill=\'%230E1628\'/%3E%3Ctext y=\'360\' x=\'256\' text-anchor=\'middle\' font-size=\'300\' font-family=\'Arial\' fill=\'%2300ff7f\'%3E%E2%99%AB%3C/text%3E%3C/svg%3E","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}],"shortcuts":[{"name":"Jazz France","short_name":"France","url":"./?country=FR"},{"name":"Jazz USA","short_name":"USA","url":"./?country=US"},{"name":"UK Cities","short_name":"UK","url":"./?country=GB_CITIES"}],"prefer_related_applications":false}';
+
+(function initPWA(){
+  try{
+    const mBlob=new Blob([MANIFEST_JSON],{type:'application/manifest+json'});
+    const mUrl=URL.createObjectURL(mBlob);
+    const link=document.createElement('link');link.rel='manifest';link.href=mUrl;
+    document.head.appendChild(link);
+    setTimeout(()=>URL.revokeObjectURL(mUrl),15000);
+  }catch(e){console.warn('[PWA] Manifest failed:',e);}
+  if(!('serviceWorker' in navigator))return;
+  try{
+    const swBlob=new Blob([SW_CODE],{type:'application/javascript'});
+    const swUrl=URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swUrl,{scope:'./'})
+      .then(reg=>{
+        console.log('[PWA] SW registered');
+        reg.addEventListener('updatefound',()=>{
+          reg.installing.addEventListener('statechange',e=>{
+            if(e.target.state==='installed'&&navigator.serviceWorker.controller)
+              toast('Mise à jour disponible — rechargez.','gold',7000);
+          });
+        });
+      })
+      .catch(err=>{
+        console.warn('[PWA] Blob SW failed:',err);
+        navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+      });
+  }catch(e){console.warn('[PWA] SW error:',e);}
+})();
+
+let _deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();_deferredPrompt=e;
+  const btn=document.getElementById('installBtn');if(btn)btn.style.display='flex';
+});
+function pwaInstall(){
+  if(!_deferredPrompt)return;
+  _deferredPrompt.prompt();
+  _deferredPrompt.userChoice.then(c=>{
+    if(c.outcome==='accepted'){toast('Application installée !','teal',4000);document.getElementById('installBtn').style.display='none';}
+    _deferredPrompt=null;
+  });
+}
+window.addEventListener('appinstalled',()=>{
+  _deferredPrompt=null;
+  const btn=document.getElementById('installBtn');if(btn)btn.style.display='none';
+});
+
+// ════════════════════════════════════════════════════════════════
+
+// ════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════
+fetchAllStations();
+</script>
+</body>
+</html>
